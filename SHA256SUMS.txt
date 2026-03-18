@@ -1,0 +1,2 @@
+98e3b9c7156116016fda0a7cceb366de3d8628bbc51d1ebb61ad372296766820  /mnt/c/Users/andre/Documents/DearHome_Test/Firmware_personalizzato_RV1103/openipc.rv1103-nor-lite.tgz
+d5dca9102f1813d6e74fa2bcb59d61f38de876eccb6141ed21f64133a5234ed5  /mnt/c/Users/andre/Documents/DearHome_Test/Firmware_personalizzato_RV1103/openipc.rv1103-nand-lite.tgz

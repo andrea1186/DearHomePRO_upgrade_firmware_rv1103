@@ -1,0 +1,125 @@
+diff --git a/br-ext-chip-rockchip/board/rv1106/rv1106.generic.config b/br-ext-chip-rockchip/board/rv1106/rv1106.generic.config
+index a546461..a81e303 100644
+--- a/br-ext-chip-rockchip/board/rv1106/rv1106.generic.config
++++ b/br-ext-chip-rockchip/board/rv1106/rv1106.generic.config
+@@ -847,7 +847,15 @@ CONFIG_CFG80211_DEFAULT_PS=y
+ # CONFIG_CFG80211_DEBUGFS is not set
+ CONFIG_CFG80211_CRDA_SUPPORT=y
+ # CONFIG_CFG80211_WEXT is not set
+-# CONFIG_MAC80211 is not set
++CONFIG_MAC80211=m
++CONFIG_MAC80211_HAS_RC=y
++CONFIG_MAC80211_RC_MINSTREL=y
++CONFIG_MAC80211_RC_MINSTREL_HT=y
++CONFIG_MAC80211_RC_DEFAULT_MINSTREL=y
++CONFIG_MAC80211_RC_DEFAULT="minstrel_ht"
++# CONFIG_MAC80211_MESH is not set
++# CONFIG_MAC80211_MESSAGE_TRACING is not set
++# CONFIG_MAC80211_DEBUG_MENU is not set
+ CONFIG_MAC80211_STA_HASH_MAX_SIZE=0
+ # CONFIG_WIMAX is not set
+ CONFIG_RFKILL=y
+@@ -1280,7 +1288,25 @@ CONFIG_PCS_XPCS=y
+ # CONFIG_PPP is not set
+ # CONFIG_SLIP is not set
+ # CONFIG_USB_NET_DRIVERS is not set
+-# CONFIG_WLAN is not set
++CONFIG_WLAN=y
++# CONFIG_WIRELESS_WDS is not set
++# CONFIG_WLAN_VENDOR_ADMTEK is not set
++# CONFIG_WLAN_VENDOR_ATH is not set
++# CONFIG_WLAN_VENDOR_ATMEL is not set
++# CONFIG_WLAN_VENDOR_BROADCOM is not set
++# CONFIG_WLAN_VENDOR_CISCO is not set
++# CONFIG_WLAN_VENDOR_INTEL is not set
++# CONFIG_WLAN_VENDOR_INTERSIL is not set
++# CONFIG_WLAN_VENDOR_MARVELL is not set
++CONFIG_WLAN_VENDOR_MEDIATEK=y
++CONFIG_MT7601U=m
++# CONFIG_WLAN_VENDOR_RALINK is not set
++# CONFIG_WLAN_VENDOR_REALTEK is not set
++# CONFIG_WLAN_VENDOR_RSI is not set
++# CONFIG_WLAN_VENDOR_ST is not set
++# CONFIG_WLAN_VENDOR_TI is not set
++# CONFIG_WLAN_VENDOR_ZYDAS is not set
++# CONFIG_WLAN_VENDOR_QUANTENNA is not set
+ 
+ #
+ # Enable WiMAX (Networking options) to see the WiMAX drivers
+diff --git a/br-ext-chip-rockchip/configs/rv1103_lite_defconfig b/br-ext-chip-rockchip/configs/rv1103_lite_defconfig
+index 2dc0f65..23b6775 100644
+--- a/br-ext-chip-rockchip/configs/rv1103_lite_defconfig
++++ b/br-ext-chip-rockchip/configs/rv1103_lite_defconfig
+@@ -31,6 +31,9 @@ BR2_PACKAGE_BUSYBOX_CONFIG="$(BR2_EXTERNAL)/package/busybox/busybox.config"
+ BR2_PACKAGE_MTD=y
+ BR2_PACKAGE_UBOOT_TOOLS=y
+ BR2_PACKAGE_ZLIB=y
++BR2_PACKAGE_WPA_SUPPLICANT=y
++BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
++BR2_PACKAGE_WPA_SUPPLICANT_PASSPHRASE=y
+ # BR2_PACKAGE_IFUPDOWN_SCRIPTS is not set
+ BR2_PACKAGE_WIREGUARD_LINUX_COMPAT=y
+ BR2_PACKAGE_WIREGUARD_TOOLS=y
+@@ -62,6 +65,8 @@ BR2_PACKAGE_LIBCURL_OPENIPC_CURL=y
+ # BR2_PACKAGE_LIBCURL_OPENIPC_EXTRA_PROTOCOLS_FEATURES is not set
+ BR2_PACKAGE_LIBEVENT_OPENIPC=y
+ BR2_PACKAGE_LIBOGG_OPENIPC=y
++BR2_PACKAGE_LINUX_FIRMWARE_OPENIPC=y
++BR2_PACKAGE_LINUX_FIRMWARE_OPENIPC_MEDIATEK_MT7601U=y
+ BR2_PACKAGE_MAJESTIC_FONTS=y
+ BR2_PACKAGE_MAJESTIC_WEBUI=y
+ BR2_PACKAGE_MAJESTIC=y
+diff --git a/general/overlay/etc/wireless/usb b/general/overlay/etc/wireless/usb
+index f9df96b..ca741d9 100755
+--- a/general/overlay/etc/wireless/usb
++++ b/general/overlay/etc/wireless/usb
+@@ -7,7 +7,13 @@ set_gpio() {
+ 
+ # Generic MT7601U
+ if [ "$1" = "mt7601u-generic" ]; then
+-	modprobe mt7601u
++	modprobe mt7601u 2>/dev/null || modprobe mt7601sta
++	exit 0
++fi
++
++# Generic MT7601STA
++if [ "$1" = "mt7601sta-generic" ]; then
++	modprobe mt7601sta 2>/dev/null || modprobe mt7601u
+ 	exit 0
+ fi
+ 
+diff --git a/general/package/all-patches/linux/0014-rv1103-luckfox-force-usb-host-for-mt7601u.patch b/general/package/all-patches/linux/0014-rv1103-luckfox-force-usb-host-for-mt7601u.patch
+new file mode 100644
+index 0000000..9181c18
+--- /dev/null
++++ b/general/package/all-patches/linux/0014-rv1103-luckfox-force-usb-host-for-mt7601u.patch
+@@ -0,0 +1,29 @@
++From 5fcae300e102a7f3960d479f7be0761686f1ea1a Mon Sep 17 00:00:00 2001
++From: DearHome <devnull@example.com>
++Date: Sun, 15 Mar 2026 23:00:00 +0100
++Subject: [PATCH] arm: dts: rv1103g-luckfox-pico-plus: force usb drd host mode
++
++MT7601U is connected directly on USB bus without enable/reset GPIOs.
++For this hardware the USB controller must stay in host mode, otherwise
++the board boots as gadget/peripheral (g_cdc) and no USB Wi-Fi device
++is enumerated.
++---
++ arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts | 2 +-
++ 1 file changed, 1 insertion(+), 1 deletion(-)
++
++diff --git a/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts b/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
++index 8f8b878566c8..03cb9e47f64c 100644
++--- a/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
+++++ b/arch/arm/boot/dts/rv1103g-luckfox-pico-plus.dts
++@@ -48,7 +48,7 @@
++ /**********USB**********/
++ &usbdrd_dwc3 {
++ 	status = "okay";
++-	dr_mode = "peripheral";
+++	dr_mode = "host";
++ };
++ 
++ /**********SPI**********/
++-- 
++2.43.0
++
